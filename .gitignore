@@ -1,0 +1,5 @@
+.venv/
+serviceAccountKey.json
+.streamlit/secrets.toml
+__pycache__/
+.DS_Store
