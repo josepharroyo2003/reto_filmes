@@ -11,6 +11,7 @@ import pandas as pd
 import psycopg2
 import streamlit as st
 from firebase_admin import credentials, firestore
+from google.api_core.exceptions import AlreadyExists
 
 KEY_PATH = Path(__file__).parent / "serviceAccountKey.json"
 COLUMNS = ["name", "genre", "director", "company"]
@@ -49,11 +50,25 @@ def filter_by_director(movies: pd.DataFrame, director: str) -> pd.DataFrame:
     return movies[movies["director"] == director]
 
 
+def next_movie_number(collection) -> int:
+    """Numero que sigue al mayor ID con formato movie_###."""
+    ids = (doc.id for doc in collection.stream())
+    numbers = [int(i[6:]) for i in ids if re.fullmatch(r"movie_\d+", i)]
+    return max(numbers, default=0) + 1
+
+
 def insert_movie(name: str, genre: str, director: str, company: str) -> None:
     """Inserta un filme en Firestore y limpia la cache para releer los datos."""
-    get_db().collection("movies").add(
-        {"name": name, "genre": genre, "director": director, "company": company}
-    )
+    collection = get_db().collection("movies")
+    data = {"name": name, "genre": genre, "director": director, "company": company}
+    number = next_movie_number(collection)
+    while True:
+        try:
+            # create() falla si el ID ya existe, asi no se sobrescribe nada
+            collection.document(f"movie_{number:03d}").create(data)
+            break
+        except AlreadyExists:  # otro visitante uso ese numero
+            number += 1
     load_movies.clear()
 
 
