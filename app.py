@@ -1,4 +1,8 @@
-"""Dashboard de filmes: carga la coleccion 'movies' de Firestore."""
+"""Netflix app: dashboard de filmes con libro de visitas.
+
+- Firestore: coleccion 'movies' (consultas y altas de filmes).
+- PostgreSQL: tabla 'people' (libro de visitas).
+"""
 import re
 from pathlib import Path
 
@@ -158,6 +162,7 @@ def show_visits() -> None:
 
 
 def main():
+    """Arma la pagina y el sidebar."""
     st.set_page_config(page_title="Netflix app", layout="wide")
     st.title("Netflix app")
 
@@ -182,8 +187,9 @@ def main():
         else:
             st.sidebar.warning("Escribe un titulo para buscar.")
 
-    directors = sorted(movies["director"].dropna().unique())
-    director = st.sidebar.selectbox("Seleccionar Director", directors)
+    director = st.sidebar.selectbox(
+        "Seleccionar Director", options(movies, "director")
+    )
     if st.sidebar.button("Filtrar director"):
         results = filter_by_director(movies, director)
         st.write(f"Total filmes : {len(results)}")
